@@ -50,24 +50,65 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const CV_URL = "/CV_Neilson_Christopher.pdf";
+const CV_FILES = [
+  { role: "Data Analyst", file: "CV_Neilson_Christopher_Data_Analyst.pdf" },
+  { role: "Data Scientist", file: "CV_Neilson_Christopher_Data_Scientist.pdf" },
+];
 
-async function downloadCV() {
+async function downloadCV(file: string) {
+  const url = `/${file}`;
   try {
-    const response = await fetch(CV_URL);
+    const response = await fetch(url);
     if (!response.ok) throw new Error("fetch failed");
     const blob = await response.blob();
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = objectUrl;
-    anchor.download = "CV_Neilson_Christopher.pdf";
+    anchor.download = file;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(objectUrl);
   } catch {
-    window.open(CV_URL, "_blank");
+    window.open(url, "_blank");
   }
+}
+
+// Header "Download CV" opens a small menu so visitors pick the CV that fits the role.
+function CvMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(value => !value)} className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2.5 font-mono text-xs uppercase transition-colors hover:border-accent hover:text-accent md:px-5 md:py-3">
+        Download CV <Download aria-hidden="true" className="size-3.5" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-line bg-paper p-1.5 shadow-lg">
+          {CV_FILES.map(cv => (
+            <button key={cv.file} type="button" onClick={() => { setOpen(false); downloadCV(cv.file); }} className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left font-mono text-xs uppercase transition-colors hover:bg-background hover:text-accent">
+              {cv.role} <Download aria-hidden="true" className="size-3.5" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 type Category = "ml" | "dashboard";
@@ -207,9 +248,7 @@ function Index() {
             {groups.map(group => <a key={group.id} href={`#${group.id}`} className="transition-colors hover:text-ink">{group.tab}</a>)}
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={downloadCV} className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2.5 font-mono text-xs uppercase transition-colors hover:border-accent hover:text-accent md:px-5 md:py-3">
-              Download CV <Download aria-hidden="true" className="size-3.5" />
-            </button>
+            <CvMenu />
             <a href="https://github.com/Neilson-Ch" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 font-mono text-xs uppercase text-paper transition-colors hover:bg-accent">
               GitHub <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </a>
@@ -346,7 +385,7 @@ function Index() {
         })}
         </div>
 
-        <section className="border-t border-line py-16 md:py-24"><div className="grid items-center gap-10 md:grid-cols-12"><h2 className="font-display text-[clamp(2.75rem,7vw,6rem)] uppercase leading-[0.9] md:col-span-8">Interested in careful analysis and useful software?</h2><div className="md:col-span-4 md:text-right"><div className="flex flex-wrap items-center gap-3 md:justify-end"><a href="https://github.com/Neilson-Ch" target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-3 rounded-full bg-accent px-6 py-5 font-display text-lg uppercase text-paper transition-colors hover:bg-accent-deep md:px-8 md:text-xl">View GitHub <ArrowUpRight className="size-5" /></a><button onClick={downloadCV} className="inline-flex items-center gap-2 rounded-full border border-ink px-6 py-4 font-mono text-xs uppercase transition-colors hover:border-accent hover:text-accent md:px-7 md:py-5 md:text-sm">Download CV <Download aria-hidden="true" className="size-4" /></button></div><p className="mt-4 font-mono text-xs text-mute">Repositories, notebooks &amp; walkthroughs</p></div></div></section>
+        <section className="border-t border-line py-16 md:py-24"><div className="grid items-center gap-10 md:grid-cols-12"><h2 className="font-display text-[clamp(2.75rem,7vw,6rem)] uppercase leading-[0.9] md:col-span-8">Interested in careful analysis and useful software?</h2><div className="md:col-span-4 md:text-right"><div className="flex flex-wrap items-center gap-3 md:justify-end"><a href="https://github.com/Neilson-Ch" target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-3 rounded-full bg-accent px-6 py-5 font-display text-lg uppercase text-paper transition-colors hover:bg-accent-deep md:px-8 md:text-xl">View GitHub <ArrowUpRight className="size-5" /></a>{CV_FILES.map(cv => <button key={cv.file} type="button" onClick={() => downloadCV(cv.file)} className="inline-flex items-center gap-2 rounded-full border border-ink px-6 py-4 font-mono text-xs uppercase transition-colors hover:border-accent hover:text-accent md:px-7 md:py-5 md:text-sm">CV · {cv.role} <Download aria-hidden="true" className="size-4" /></button>)}</div><p className="mt-4 font-mono text-xs text-mute">Repositories, notebooks &amp; walkthroughs</p></div></div></section>
       </main>
 
       <footer className="border-t border-line"><div className="mx-auto flex min-h-14 max-w-[1280px] flex-wrap items-center justify-between gap-2 px-5 py-4 font-mono text-xs text-mute md:px-8"><span>© 2026 Neilson Christopher</span><span>BINUS University · Jakarta</span></div></footer>
